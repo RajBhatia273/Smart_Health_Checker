@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Smart Health Checker</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <header>
+        <h1>🩺 Smart Health Checker</h1>
+        <p class="subtitle">AI-powered disease prediction system</p>
+    </header>
+
+    <!-- INPUT CARD -->
+    <div class="card">
+
+        <form action="/predict" method="post">
+
+            <label>Enter your symptoms</label>
+
+            <input type="text" name="text_symptoms"
+                   placeholder="e.g. itching, headache, fever">
+
+            <input type="hidden" name="voice_text" value="{{ voice_text or '' }}">
+
+            <div class="btn-group">
+                <button type="submit" class="btn primary">🔍 Predict</button>
+                
+                <a href="/voice" class="btn secondary">🎤 Speak</a>
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- ERROR -->
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <!-- RESULT -->
+    {% if prediction %}
+    <div class="result-card">
+
+        <div class="result-header">
+            <h2>{{ prediction }}</h2>
+            <span class="badge">{{ severity }}</span>
+        </div>
+
+        <p><b>Confidence:</b> {{ confidence }}%</p>
+        <p><b>Advice:</b> {{ advice }}</p>
+
+        <p class="desc">{{ description }}</p>
+
+        <h3>Precautions</h3>
+        <ul>
+            {% for p in precautions %}
+                <li>{{ p }}</li>
+            {% endfor %}
+        </ul>
+
+        <button class="btn listen"
+                onclick="speakFull(this)"
+                data-disease="{{ prediction }}"
+                data-severity="{{ severity }}"
+                data-advice="{{ advice }}"
+                data-precautions='{{ precautions | tojson | safe }}'>
+            🔊 Listen Result
+        </button>
+
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+function speakFull(btn) {
+
+    let disease = btn.getAttribute("data-disease") || "";
+    let severity = btn.getAttribute("data-severity") || "";
+    let advice = btn.getAttribute("data-advice") || "";
+
+    let precautions = [];
+    try {
+        precautions = JSON.parse(btn.getAttribute("data-precautions"));
+    } catch {
+        precautions = [];
+    }
+
+    let text = `You may have ${disease}. `;
+    text += `Severity is ${severity}. `;
+    text += `Advice: ${advice}. `;
+
+    if (precautions.length > 0) {
+    text += "Precautions are: ";
+    precautions.forEach(p => {
+        text += p + ". ";
+    });
+}
+
+    window.speechSynthesis.cancel();
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "en-US";
+    speech.rate = 1;
+
+    window.speechSynthesis.speak(speech);
+}
+</script>
+
+</body>
+</html>
+
+
