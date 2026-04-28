@@ -1,0 +1,7 @@
+flask
+pandas
+scikit-learn
+xgboost
+speechrecognition
+pyttsx3
+pyaudio
